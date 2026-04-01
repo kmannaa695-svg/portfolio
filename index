@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SHOCKHAVE — AI Video Artist & Sound Designer</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080808;
+    --bg-card: #111111;
+    --bg-card-hover: #161616;
+    --accent: #FF4D00;
+    --accent-glow: rgba(255, 77, 0, 0.15);
+    --text: #F0F0F0;
+    --text-dim: #888888;
+    --text-muted: #555555;
+    --border: #222222;
+    --border-hover: #333333;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .noise {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+
+  /* ═══════ HERO ═══════ */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    position: relative;
+    padding: 120px 0 80px;
+  }
+
+  .hero::before {
+    content: '';
+    position: absolute;
+    top: -200px;
+    right: -300px;
+    width: 800px;
+    height: 800px;
+    background: radial-gradient(circle, var(--accent-glow) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .hero-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 24px;
+    opacity: 0;
+    animation: fadeUp 0.8s ease forwards 0.2s;
+  }
+
+  .hero-name {
+    font-family: 'Instrument Serif', serif;
+    font-size: clamp(56px, 10vw, 120px);
+    font-weight: 400;
+    line-height: 0.95;
+    letter-spacing: -2px;
+    margin-bottom: 32px;
+    opacity: 0;
+    animation: fadeUp 0.8s ease forwards 0.4s;
+  }
+
+  .hero-name span {
+    color: var(--accent);
+    font-style: italic;
+  }
+
+  .hero-desc {
+    font-size: 18px;
+    color: var(--text-dim);
+    max-width: 560px;
+    line-height: 1.7;
+    opacity: 0;
+    animation: fadeUp 0.8s ease forwards 0.6s;
+  }
+
+  .hero-stats {
+    display: flex;
+    gap: 48px;
+    margin-top: 56px;
+    opacity: 0;
+    animation: fadeUp 0.8s ease forwards 0.8s;
+  }
+
+  .stat-number {
+    font-family: 'Instrument Serif', serif;
+    font-size: 42px;
+    color: var(--text);
+    line-height: 1;
+  }
+
+  .stat-label {
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-top: 8px;
+    letter-spacing: 0.5px;
+  }
+
+  /* ═══════ SECTIONS ═══════ */
+  section {
+    padding: 80px 0;
+    border-top: 1px solid var(--border);
+  }
+
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+    margin-bottom: 48px;
+  }
+
+  .section-number {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--accent);
+  }
+
+  .section-title {
+    font-family: 'Instrument Serif', serif;
+    font-size: 36px;
+    font-weight: 400;
+  }
+
+  /* ═══════ VIDEO GRID ═══════ */
+  .video-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 20px;
+  }
+
+  .video-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    transition: all 0.3s ease;
+    cursor: pointer;
+  }
+
+  .video-card:hover {
+    border-color: var(--border-hover);
+    background: var(--bg-card-hover);
+    transform: translateY(-4px);
+  }
+
+  .video-thumb {
+    width: 100%;
+    aspect-ratio: 16/9;
+    background: #1a1a1a;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .video-thumb::after {
+    content: '▶';
+    font-size: 28px;
+    color: white;
+    background: rgba(255, 77, 0, 0.9);
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-left: 4px;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .video-card:hover .video-thumb::after {
+    opacity: 1;
+  }
+
+  .video-placeholder {
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, #1a1a1a 0%, #0d0d0d 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 2px;
+  }
+
+  .video-info {
+    padding: 16px 20px;
+  }
+
+  .video-title {
+    font-size: 15px;
+    font-weight: 500;
+    margin-bottom: 6px;
+  }
+
+  .video-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .video-views {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--accent);
+  }
+
+  .video-tag {
+    font-size: 11px;
+    color: var(--text-muted);
+    background: rgba(255,255,255,0.05);
+    padding: 3px 10px;
+    border-radius: 20px;
+  }
+
+  /* ═══════ CASES ═══════ */
+  .case-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 32px;
+    margin-bottom: 20px;
+    transition: all 0.3s ease;
+  }
+
+  .case-card:hover {
+    border-color: var(--border-hover);
+  }
+
+  .case-client {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 12px;
+  }
+
+  .case-title {
+    font-family: 'Instrument Serif', serif;
+    font-size: 24px;
+    margin-bottom: 12px;
+  }
+
+  .case-desc {
+    color: var(--text-dim);
+    font-size: 14px;
+    line-height: 1.7;
+  }
+
+  /* ═══════ CHARACTER WORK ═══════ */
+  .char-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 12px;
+  }
+
+  .char-slot {
+    aspect-ratio: 3/4;
+    background: var(--bg-card);
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    color: var(--text-muted);
+    letter-spacing: 1px;
+    text-align: center;
+    padding: 12px;
+    line-height: 1.5;
+  }
+
+  /* ═══════ PIPELINE ═══════ */
+  .pipeline {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .pipe-step {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 24px;
+    text-align: center;
+    min-width: 140px;
+    transition: all 0.3s ease;
+  }
+
+  .pipe-step:hover {
+    border-color: var(--accent);
+    background: var(--bg-card-hover);
+  }
+
+  .pipe-icon {
+    font-size: 24px;
+    margin-bottom: 8px;
+  }
+
+  .pipe-name {
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 4px;
+  }
+
+  .pipe-tools {
+    font-size: 11px;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+
+  .pipe-arrow {
+    font-size: 20px;
+    color: var(--text-muted);
+    padding: 0 8px;
+  }
+
+  /* ═══════ PARTNERSHIPS ═══════ */
+  .partners-row {
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+
+  .partner-badge {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 32px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    transition: all 0.3s ease;
+  }
+
+  .partner-badge:hover {
+    border-color: var(--accent);
+  }
+
+  .partner-name {
+    font-weight: 600;
+    font-size: 15px;
+  }
+
+  .partner-role {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .partner-dot {
+    width: 8px;
+    height: 8px;
+    background: var(--accent);
+    border-radius: 50%;
+  }
+
+  /* ═══════ CONTACT ═══════ */
+  .contact-grid {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+
+  .contact-link {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 32px;
+    text-decoration: none;
+    color: var(--text);
+    font-size: 15px;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .contact-link:hover {
+    border-color: var(--accent);
+    background: var(--bg-card-hover);
+  }
+
+  .contact-link span {
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+
+  /* ═══════ FOOTER ═══════ */
+  footer {
+    padding: 40px 0;
+    border-top: 1px solid var(--border);
+    text-align: center;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  footer .accent {
+    color: var(--accent);
+  }
+
+  /* ═══════ ANIMATIONS ═══════ */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ═══════ RESPONSIVE ═══════ */
+  @media (max-width: 768px) {
+    .hero-stats { gap: 32px; flex-wrap: wrap; }
+    .char-grid { grid-template-columns: repeat(3, 1fr); }
+    .pipeline { flex-direction: column; }
+    .pipe-arrow { transform: rotate(90deg); }
+    .stat-number { font-size: 32px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="noise"></div>
+
+<div class="container">
+
+  <!-- ═══════ HERO ═══════ -->
+  <section class="hero">
+    <div class="hero-label">AI Video Artist & Sound Designer</div>
+    <h1 class="hero-name">
+      SHOCK<span>HAVE</span>
+    </h1>
+    <p class="hero-desc">
+      Full-cycle AI video production — from concept and script to final cut with original sound design. Creating cinematic content that gets copied.
+    </p>
+    <div class="hero-stats">
+      <div>
+        <div class="stat-number">1.7M</div>
+        <div class="stat-label">Top video views</div>
+      </div>
+      <div>
+        <div class="stat-number">355K</div>
+        <div class="stat-label">Viral concept views</div>
+      </div>
+      <div>
+        <div class="stat-number">6+</div>
+        <div class="stat-label">AI video tools mastered</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════ SHOWREEL ═══════ -->
+  <section>
+    <div class="section-header">
+      <span class="section-number">01</span>
+      <h2 class="section-title">Best Work</h2>
+    </div>
+    <div class="video-grid">
+      <div class="video-card">
+        <div class="video-thumb">
+          <div class="video-placeholder">EMBED VIDEO</div>
+        </div>
+        <div class="video-info">
+          <div class="video-title"><!-- Название ролика 1.7M --></div>
+          <div class="video-meta">
+            <span class="video-views">1.7M views</span>
+            <span class="video-tag">Viral</span>
+          </div>
+        </div>
+      </div>
+      <div class="video-card">
+        <div class="video-thumb">
+          <div class="video-placeholder">EMBED VIDEO</div>
+        </div>
+        <div class="video-info">
+          <div class="video-title">Горцы на бананах</div>
+          <div class="video-meta">
+            <span class="video-views">355K views</span>
+            <span class="video-tag">Viral Concept</span>
+          </div>
+        </div>
+      </div>
+      <div class="video-card">
+        <div class="video-thumb">
+          <div class="video-placeholder">EMBED VIDEO</div>
+        </div>
+        <div class="video-info">
+          <div class="video-title">EGO DEATH — AI Music Video</div>
+          <div class="video-meta">
+            <span class="video-views">Full production</span>
+            <span class="video-tag">Music Video</span>
+          </div>
+        </div>
+      </div>
+      <div class="video-card">
+        <div class="video-thumb">
+          <div class="video-placeholder">EMBED VIDEO</div>
+        </div>
+        <div class="video-info">
+          <div class="video-title">Матрица × Холодильник</div>
+          <div class="video-meta">
+            <span class="video-views">5.1K views</span>
+            <span class="video-tag">Concept</span>
+          </div>
+        </div>
+      </div>
+      <div class="video-card">
+        <div class="video-thumb">
+          <div class="video-placeholder">EMBED VIDEO</div>
+        </div>
+        <div class="video-info">
+          <div class="video-title">TIME CRASH</div>
+          <div class="video-meta">
+            <span class="video-views">YouArt featured</span>
+            <span class="video-tag">Short Film</span>
+          </div>
+        </div>
+      </div>
+      <div class="video-card">
+        <div class="video-thumb">
+          <div class="video-placeholder">EMBED VIDEO</div>
+        </div>
+        <div class="video-info">
+          <div class="video-title">Edgar Wright × Pigeon Comedy</div>
+          <div class="video-meta">
+            <span class="video-views">Featured by YouArt</span>
+            <span class="video-tag">Comedy</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════ COMMERCIAL CASES ═══════ -->
+  <section>
+    <div class="section-header">
+      <span class="section-number">02</span>
+      <h2 class="section-title">Commercial Work</h2>
+    </div>
+    <div class="case-card">
+      <div class="case-client">Startup Promo</div>
+      <div class="case-title">Motorcycle Brand — Promotional Video</div>
+      <div class="case-desc">AI-generated promotional video for a motorcycle startup. Short-form, product-focused, designed for social media conversion.</div>
+    </div>
+    <div class="case-card">
+      <div class="case-client">Restaurant "Rodina"</div>
+      <div class="case-title">Sonic Branding & Audio Identity</div>
+      <div class="case-desc">Complete audio identity package: logo sound, ambient design, UI/UX audio elements. Custom sound design crafted to match the brand's character.</div>
+    </div>
+    <div class="case-card">
+      <div class="case-client">Content Collaboration</div>
+      <div class="case-title">Psychology & Relationships — Video Series</div>
+      <div class="case-desc">Ongoing AI video content production for a psychology-focused Instagram channel. Concept development, visual generation, editing, and sound design.</div>
+    </div>
+  </section>
+
+  <!-- ═══════ CHARACTER WORK ═══════ -->
+  <section>
+    <div class="section-header">
+      <span class="section-number">03</span>
+      <h2 class="section-title">Consistent Character Work</h2>
+    </div>
+    <p style="color: var(--text-dim); font-size: 14px; margin-bottom: 32px;">
+      One AI-generated character — multiple locations, outfits, emotions. Consistent face and body across all sets.
+    </p>
+    <div class="char-grid">
+      <div class="char-slot">PHOTO<br>SET 01<br><br>Studio</div>
+      <div class="char-slot">PHOTO<br>SET 02<br><br>Street</div>
+      <div class="char-slot">PHOTO<br>SET 03<br><br>Café</div>
+      <div class="char-slot">PHOTO<br>SET 04<br><br>Evening</div>
+      <div class="char-slot">PHOTO<br>SET 05<br><br>Action</div>
+    </div>
+  </section>
+
+  <!-- ═══════ PIPELINE ═══════ -->
+  <section>
+    <div class="section-header">
+      <span class="section-number">04</span>
+      <h2 class="section-title">Tools & Pipeline</h2>
+    </div>
+    <div class="pipeline">
+      <div class="pipe-step">
+        <div class="pipe-icon">🎨</div>
+        <div class="pipe-name">Image Gen</div>
+        <div class="pipe-tools">Midjourney</div>
+      </div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step">
+        <div class="pipe-icon">🎬</div>
+        <div class="pipe-name">Video Gen</div>
+        <div class="pipe-tools">Seedance 2.0 Pro<br>Kling 3.0 · Veo 3</div>
+      </div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step">
+        <div class="pipe-icon">✂️</div>
+        <div class="pipe-name">Edit</div>
+        <div class="pipe-tools">CapCut<br>Premiere Pro</div>
+      </div>
+      <div class="pipe-arrow">→</div>
+      <div class="pipe-step">
+        <div class="pipe-icon">🔊</div>
+        <div class="pipe-name">Sound</div>
+        <div class="pipe-tools">ElevenLabs<br>Suno · Custom SFX</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════ PARTNERSHIPS ═══════ -->
+  <section>
+    <div class="section-header">
+      <span class="section-number">05</span>
+      <h2 class="section-title">Partnerships</h2>
+    </div>
+    <div class="partners-row">
+      <div class="partner-badge">
+        <div class="partner-dot"></div>
+        <div>
+          <div class="partner-name">YouArt.ai</div>
+          <div class="partner-role">Creator Partnership Program — Active</div>
+        </div>
+      </div>
+      <div class="partner-badge">
+        <div class="partner-dot" style="background: #888;"></div>
+        <div>
+          <div class="partner-name">Kling AI</div>
+          <div class="partner-role">CPP — Application submitted</div>
+        </div>
+      </div>
+      <div class="partner-badge">
+        <div class="partner-dot" style="background: #888;"></div>
+        <div>
+          <div class="partner-name">PixVerse</div>
+          <div class="partner-role">CPP — Application submitted</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════ CONTACT ═══════ -->
+  <section>
+    <div class="section-header">
+      <span class="section-number">06</span>
+      <h2 class="section-title">Contact</h2>
+    </div>
+    <div class="contact-grid">
+      <a href="https://instagram.com/shockhave.ai.artist" class="contact-link" target="_blank">
+        IG <span>@shockhave.ai.artist</span>
+      </a>
+      <a href="#" class="contact-link">
+        TG <span>@shockhave</span>
+      </a>
+      <a href="mailto:shamanstudiomail@gmail.com" class="contact-link">
+        ✉ <span>shamanstudiomail@gmail.com</span>
+      </a>
+    </div>
+  </section>
+
+  <!-- ═══════ FOOTER ═══════ -->
+  <footer>
+    <span class="accent">SHOCKHAVE</span> · AI Video Artist & Sound Designer · 2026
+  </footer>
+
+</div>
+
+</body>
+</html>
